@@ -3,6 +3,7 @@ package com.eventhub.service;
 import com.eventhub.model.User;
 import com.eventhub.repository.UserRepository;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -17,17 +18,24 @@ import static org.mockito.Mockito.verify;
 
 class AuthServiceTest {
 
+    private UserRepository userRepository;
+    private PasswordEncoder passwordEncoder;
+    private AuthService authService;
+
+    @BeforeEach
+    void setUp() {
+
+        userRepository = mock(UserRepository.class);
+        passwordEncoder = new BCryptPasswordEncoder();
+
+        authService = new AuthService(
+                userRepository,
+                passwordEncoder
+        );
+    }
+
     @Test
     void shouldRegisterUserWithValidDetails() {
-
-        UserRepository userRepository =
-                mock(UserRepository.class);
-
-        PasswordEncoder passwordEncoder =
-                new BCryptPasswordEncoder();
-
-        AuthService authService =
-                new AuthService(userRepository, passwordEncoder);
 
         String registeredEmail = authService.register(
                 "Test User",
@@ -40,16 +48,6 @@ class AuthServiceTest {
 
     @Test
     void shouldSaveUserWhenRegistrationIsSuccessful() {
-
-        // Arrange
-        UserRepository userRepository =
-                mock(UserRepository.class);
-
-        PasswordEncoder passwordEncoder =
-                new BCryptPasswordEncoder();
-
-        AuthService authService =
-                new AuthService(userRepository, passwordEncoder);
 
         // Act
         authService.register(
@@ -74,15 +72,6 @@ class AuthServiceTest {
     void shouldHashPasswordBeforeSavingUser() {
 
         // Arrange
-        UserRepository userRepository =
-                mock(UserRepository.class);
-
-        PasswordEncoder passwordEncoder =
-                new BCryptPasswordEncoder();
-
-        AuthService authService =
-                new AuthService(userRepository, passwordEncoder);
-
         String rawPassword = "TestPassword123";
 
         // Act
