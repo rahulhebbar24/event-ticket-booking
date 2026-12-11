@@ -2,6 +2,7 @@ package com.eventhub.service;
 
 import com.eventhub.exception.DuplicateEmailException;
 import com.eventhub.model.User;
+import com.eventhub.model.Role;
 import com.eventhub.repository.UserRepository;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -112,9 +113,9 @@ class AuthServiceTest {
     void shouldRejectRegistrationWhenEmailAlreadyExists() {
 
         // Arrange
-        String existingEmail = "test@example.com";
+        String email = "test@example.com";
 
-        when(userRepository.existsByEmail(existingEmail))
+        when(userRepository.existsByEmail(email))
                 .thenReturn(true);
 
         // Act and Assert
@@ -122,11 +123,33 @@ class AuthServiceTest {
                 DuplicateEmailException.class,
                 () -> authService.register(
                         "Test User",
-                        existingEmail,
+                        email,
                         "TestPassword123"
                 )
         );
 
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldAssignDefaultUserRoleDuringRegistration() {
+
+        // Arrange
+        String name = "Test User";
+        String email = "test@example.com";
+        String password = "TestPassword123";
+
+        // Act
+        authService.register(name, email, password);
+
+        // Assert
+        ArgumentCaptor<User> userCaptor =
+                ArgumentCaptor.forClass(User.class);
+
+        verify(userRepository).save(userCaptor.capture());
+
+        User savedUser = userCaptor.getValue();
+
+        assertEquals(Role.USER, savedUser.getRole());
     }
 }

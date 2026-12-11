@@ -3,6 +3,7 @@ package com.eventhub.service;
 import com.eventhub.exception.DuplicateEmailException;
 import com.eventhub.model.User;
 import com.eventhub.repository.UserRepository;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 public class AuthService {
@@ -25,9 +26,7 @@ public class AuthService {
     ) {
 
         if (userRepository.existsByEmail(email)) {
-            throw new DuplicateEmailException(
-                    "Email is already registered"
-            );
+            throw new DuplicateEmailException(email);
         }
 
         String hashedPassword = passwordEncoder.encode(password);
