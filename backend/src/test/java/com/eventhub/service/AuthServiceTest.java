@@ -1,5 +1,6 @@
 package com.eventhub.service;
 
+import com.eventhub.exception.DuplicateEmailException;
 import com.eventhub.model.User;
 import com.eventhub.repository.UserRepository;
 
@@ -13,8 +14,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.any;
 
 class AuthServiceTest {
 
@@ -100,5 +106,27 @@ class AuthServiceTest {
                 rawPassword,
                 savedUser.getPassword()
         ));
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenEmailAlreadyExists() {
+
+        // Arrange
+        String existingEmail = "test@example.com";
+
+        when(userRepository.existsByEmail(existingEmail))
+                .thenReturn(true);
+
+        // Act and Assert
+        assertThrows(
+                DuplicateEmailException.class,
+                () -> authService.register(
+                        "Test User",
+                        existingEmail,
+                        "TestPassword123"
+                )
+        );
+
+        verify(userRepository, never()).save(any(User.class));
     }
 }
