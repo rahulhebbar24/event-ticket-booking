@@ -16,6 +16,7 @@ public class User {
 
     private String name;
     private String email;
+    private String password;
 
     protected User() {
     }
@@ -35,5 +36,9 @@ public class User {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPassword() {
+        return password;
     }
 }
