@@ -6,11 +6,12 @@ import com.eventhub.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -22,8 +23,11 @@ class AuthServiceTest {
         UserRepository userRepository =
                 mock(UserRepository.class);
 
+        PasswordEncoder passwordEncoder =
+                new BCryptPasswordEncoder();
+
         AuthService authService =
-                new AuthService(userRepository);
+                new AuthService(userRepository, passwordEncoder);
 
         String registeredEmail = authService.register(
                 "Test User",
@@ -41,8 +45,11 @@ class AuthServiceTest {
         UserRepository userRepository =
                 mock(UserRepository.class);
 
+        PasswordEncoder passwordEncoder =
+                new BCryptPasswordEncoder();
+
         AuthService authService =
-                new AuthService(userRepository);
+                new AuthService(userRepository, passwordEncoder);
 
         // Act
         authService.register(
@@ -70,8 +77,11 @@ class AuthServiceTest {
         UserRepository userRepository =
                 mock(UserRepository.class);
 
+        PasswordEncoder passwordEncoder =
+                new BCryptPasswordEncoder();
+
         AuthService authService =
-                new AuthService(userRepository);
+                new AuthService(userRepository, passwordEncoder);
 
         String rawPassword = "TestPassword123";
 
@@ -89,15 +99,13 @@ class AuthServiceTest {
         verify(userRepository).save(userCaptor.capture());
 
         User savedUser = userCaptor.getValue();
+
         assertNotNull(
-        savedUser.getPassword(),
-        "Stored password hash must not be null"
-);
+                savedUser.getPassword(),
+                "Stored password hash must not be null"
+        );
 
         assertNotEquals(rawPassword, savedUser.getPassword());
-
-        BCryptPasswordEncoder passwordEncoder =
-                new BCryptPasswordEncoder();
 
         assertTrue(passwordEncoder.matches(
                 rawPassword,

@@ -2,18 +2,26 @@ package com.eventhub.service;
 
 import com.eventhub.model.User;
 import com.eventhub.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public AuthService(UserRepository userRepository) {
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder) {
+
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public String register(String name, String email, String password) {
 
-        User user = new User(name, email);
+        String hashedPassword = passwordEncoder.encode(password);
+
+        User user = new User(name, email, hashedPassword);
 
         userRepository.save(user);
 
