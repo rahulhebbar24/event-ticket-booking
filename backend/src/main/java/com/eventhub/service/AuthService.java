@@ -1,12 +1,22 @@
+
 package com.eventhub.service;
 
 import com.eventhub.exception.DuplicateEmailException;
 import com.eventhub.model.User;
+import org.springframework.stereotype.Service;
 import com.eventhub.repository.UserRepository;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.regex.Pattern;
+
+@Service
 public class AuthService {
+
+    private static final int MIN_PASSWORD_LENGTH = 8;
+
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -25,6 +35,8 @@ public class AuthService {
             String password
     ) {
 
+        validateRegistrationDetails(name, email, password);
+
         if (userRepository.existsByEmail(email)) {
             throw new DuplicateEmailException(email);
         }
@@ -40,5 +52,42 @@ public class AuthService {
         userRepository.save(user);
 
         return email;
+    }
+
+    private void validateRegistrationDetails(
+            String name,
+            String email,
+            String password
+    ) {
+
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Name must not be blank"
+            );
+        }
+
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Email must not be blank"
+            );
+        }
+
+        if (!EMAIL_PATTERN.matcher(email).matches()) {
+            throw new IllegalArgumentException(
+                    "Invalid email format"
+            );
+        }
+
+        if (password == null || password.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Password must not be blank"
+            );
+        }
+
+        if (password.length() < MIN_PASSWORD_LENGTH) {
+            throw new IllegalArgumentException(
+                    "Password must contain at least 8 characters"
+            );
+        }
     }
 }

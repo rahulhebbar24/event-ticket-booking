@@ -1,3 +1,4 @@
+
 package com.eventhub.service;
 
 import com.eventhub.exception.DuplicateEmailException;
@@ -151,5 +152,127 @@ class AuthServiceTest {
         User savedUser = userCaptor.getValue();
 
         assertEquals(Role.USER, savedUser.getRole());
+    }
+
+    // Registration input validation tests
+
+    @Test
+    void shouldRejectRegistrationWhenNameIsNull() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> authService.register(
+                        null,
+                        "test@example.com",
+                        "TestPassword123"
+                )
+        );
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenNameIsBlank() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> authService.register(
+                        "   ",
+                        "test@example.com",
+                        "TestPassword123"
+                )
+        );
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenEmailIsNull() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> authService.register(
+                        "Test User",
+                        null,
+                        "TestPassword123"
+                )
+        );
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenEmailIsBlank() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> authService.register(
+                        "Test User",
+                        "   ",
+                        "TestPassword123"
+                )
+        );
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenEmailFormatIsInvalid() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> authService.register(
+                        "Test User",
+                        "invalid-email",
+                        "TestPassword123"
+                )
+        );
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenPasswordIsNull() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> authService.register(
+                        "Test User",
+                        "test@example.com",
+                        null
+                )
+        );
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenPasswordIsBlank() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> authService.register(
+                        "Test User",
+                        "test@example.com",
+                        "        "
+                )
+        );
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void shouldRejectRegistrationWhenPasswordIsTooShort() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> authService.register(
+                        "Test User",
+                        "test@example.com",
+                        "Abc1234"
+                )
+        );
+
+        verify(userRepository, never()).save(any(User.class));
     }
 }
