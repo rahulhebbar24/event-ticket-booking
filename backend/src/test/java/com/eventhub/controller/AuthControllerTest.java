@@ -1,9 +1,9 @@
-
 package com.eventhub.controller;
 
 import com.eventhub.exception.DuplicateEmailException;
-import com.eventhub.service.AuthService;
 import com.eventhub.exception.GlobalExceptionHandler;
+import com.eventhub.service.AuthService;
+import com.eventhub.service.JwtService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,22 +23,25 @@ class AuthControllerTest {
 
     private MockMvc mockMvc;
     private AuthService authService;
+    private JwtService jwtService;
 
-    
-@BeforeEach
-void setUp() {
+    @BeforeEach
+    void setUp() {
 
-    authService = mock(AuthService.class);
+        authService = mock(AuthService.class);
+        jwtService = mock(JwtService.class);
 
-    mockMvc = MockMvcBuilders
-            .standaloneSetup(new AuthController(authService))
-            .setControllerAdvice(new GlobalExceptionHandler())
-            .build();
-}
-
+        mockMvc = MockMvcBuilders
+                .standaloneSetup(
+                        new AuthController(authService, jwtService)
+                )
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+    }
 
     @Test
-    void shouldRegisterUserAndReturnCreatedStatus() throws Exception {
+    void shouldRegisterUserAndReturnCreatedStatus()
+            throws Exception {
 
         when(authService.register(
                 "Test User",
@@ -70,7 +73,8 @@ void setUp() {
     }
 
     @Test
-    void shouldReturnConflictWhenEmailAlreadyExists() throws Exception {
+    void shouldReturnConflictWhenEmailAlreadyExists()
+            throws Exception {
 
         when(authService.register(
                 "Test User",
@@ -93,7 +97,8 @@ void setUp() {
     }
 
     @Test
-    void shouldReturnBadRequestWhenEmailIsInvalid() throws Exception {
+    void shouldReturnBadRequestWhenEmailIsInvalid()
+            throws Exception {
 
         when(authService.register(
                 "Test User",
@@ -118,7 +123,8 @@ void setUp() {
     }
 
     @Test
-    void shouldReturnBadRequestWhenNameIsBlank() throws Exception {
+    void shouldReturnBadRequestWhenNameIsBlank()
+            throws Exception {
 
         when(authService.register(
                 "",
@@ -143,7 +149,8 @@ void setUp() {
     }
 
     @Test
-    void shouldReturnBadRequestWhenPasswordIsInvalid() throws Exception {
+    void shouldReturnBadRequestWhenPasswordIsInvalid()
+            throws Exception {
 
         when(authService.register(
                 "Test User",

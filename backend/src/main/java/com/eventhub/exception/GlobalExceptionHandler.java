@@ -1,4 +1,3 @@
-
 package com.eventhub.exception;
 
 import com.eventhub.dto.ErrorResponse;
@@ -28,10 +27,22 @@ public class GlobalExceptionHandler {
             IllegalArgumentException exception) {
 
         ErrorResponse response =
-                new ErrorResponse("Invalid registration details");
+                new ErrorResponse("Invalid input details");
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
+                .body(response);
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidCredentials(
+            InvalidCredentialsException exception) {
+
+        ErrorResponse response =
+                new ErrorResponse("Invalid email or password");
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
                 .body(response);
     }
 }

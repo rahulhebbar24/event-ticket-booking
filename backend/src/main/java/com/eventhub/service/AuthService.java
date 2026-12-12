@@ -1,11 +1,11 @@
-
 package com.eventhub.service;
 
 import com.eventhub.exception.DuplicateEmailException;
+import com.eventhub.exception.InvalidCredentialsException;
 import com.eventhub.model.User;
-import org.springframework.stereotype.Service;
 import com.eventhub.repository.UserRepository;
 
+import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.regex.Pattern;
@@ -29,6 +29,7 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    // User Registration
     public String register(
             String name,
             String email,
@@ -54,6 +55,25 @@ public class AuthService {
         return email;
     }
 
+    // User Login
+    public User login(String email, String password) {
+
+        validateLoginDetails(email, password);
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(InvalidCredentialsException::new);
+
+        if (!passwordEncoder.matches(
+                password,
+                user.getPassword()
+        )) {
+            throw new InvalidCredentialsException();
+        }
+
+        return user;
+    }
+
+    // Registration Validation
     private void validateRegistrationDetails(
             String name,
             String email,
@@ -87,6 +107,31 @@ public class AuthService {
         if (password.length() < MIN_PASSWORD_LENGTH) {
             throw new IllegalArgumentException(
                     "Password must contain at least 8 characters"
+            );
+        }
+    }
+
+    // Login Validation
+    private void validateLoginDetails(
+            String email,
+            String password
+    ) {
+
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Email must not be blank"
+            );
+        }
+
+        if (!EMAIL_PATTERN.matcher(email).matches()) {
+            throw new IllegalArgumentException(
+                    "Invalid email format"
+            );
+        }
+
+        if (password == null || password.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Password must not be blank"
             );
         }
     }
