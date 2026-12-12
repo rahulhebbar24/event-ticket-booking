@@ -1,6 +1,7 @@
 package com.eventhub.controller;
 
 import com.eventhub.dto.BookingRequest;
+import com.eventhub.dto.EventBookingRequest;
 import com.eventhub.dto.BookingResponse;
 import com.eventhub.model.Booking;
 import com.eventhub.service.BookingService;
@@ -13,7 +14,7 @@ import java.security.Principal;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/bookings")
+@RequestMapping("/api")
 public class BookingController {
 
     private final BookingService bookingService;
@@ -22,8 +23,8 @@ public class BookingController {
         this.bookingService = bookingService;
     }
 
-    // Book tickets for an event
-    @PostMapping
+    // Existing booking endpoint
+    @PostMapping("/bookings")
     public ResponseEntity<BookingResponse> bookTickets(
             @RequestBody BookingRequest request,
             Principal principal
@@ -35,10 +36,8 @@ public class BookingController {
                     .build();
         }
 
-        String email = principal.getName();
-
         Booking booking = bookingService.bookTickets(
-                email,
+                principal.getName(),
                 request.eventId(),
                 request.quantity()
         );
@@ -48,8 +47,36 @@ public class BookingController {
                 .body(BookingResponse.from(booking));
     }
 
+    // Assessment booking endpoint
+    @PostMapping("/events/{id}/book")
+    public ResponseEntity<BookingResponse> bookEventTickets(
+            @PathVariable Long id,
+            @RequestBody EventBookingRequest request,
+            Principal principal
+    ) {
+
+        if (principal == null) {
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .build();
+        }
+
+        Booking booking = bookingService.bookTickets(
+                principal.getName(),
+                id,
+                request.tickets()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(BookingResponse.from(booking));
+    }
+
     // Retrieve authenticated user's booking history
-    @GetMapping
+    @GetMapping({
+            "/bookings",
+            "/bookings/me"
+    })
     public ResponseEntity<List<BookingResponse>> getBookingHistory(
             Principal principal
     ) {
@@ -70,7 +97,7 @@ public class BookingController {
     }
 
     // Retrieve a specific booking belonging to the user
-    @GetMapping("/{id}")
+    @GetMapping("/bookings/{id}")
     public ResponseEntity<BookingResponse> getBookingById(
             @PathVariable Long id,
             Principal principal
@@ -92,8 +119,14 @@ public class BookingController {
         );
     }
 
-    // Cancel an existing booking
-    @PatchMapping("/{id}/cancel")
+    // Support POST and PATCH cancellation endpoints
+    @RequestMapping(
+            value = "/bookings/{id}/cancel",
+            method = {
+                    RequestMethod.POST,
+                    RequestMethod.PATCH
+            }
+    )
     public ResponseEntity<BookingResponse> cancelBooking(
             @PathVariable Long id,
             Principal principal
