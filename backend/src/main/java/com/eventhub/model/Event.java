@@ -104,4 +104,20 @@ public class Event {
         this.ticketPrice = ticketPrice;
         this.seatsAvailable = seatsAvailable;
     }
+    public void reduceSeats(Integer quantity) {
+
+    if (quantity == null || quantity <= 0) {
+        throw new IllegalArgumentException(
+                "Ticket quantity must be positive"
+        );
+    }
+
+    if (quantity > seatsAvailable) {
+        throw new IllegalArgumentException(
+                "Insufficient available seats"
+        );
+    }
+
+    this.seatsAvailable -= quantity;
+}
 }
