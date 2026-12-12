@@ -85,6 +85,7 @@ class BookingCancellationServiceTest {
                         invocation.getArgument(0));
     }
 
+    // Test 1: Successful cancellation
     @Test
     void shouldCancelBookingSuccessfully() {
 
@@ -99,6 +100,7 @@ class BookingCancellationServiceTest {
         verify(bookingRepository).save(booking);
     }
 
+    // Test 2: Update booking status
     @Test
     void shouldChangeBookingStatusToCancelled() {
 
@@ -114,6 +116,7 @@ class BookingCancellationServiceTest {
         );
     }
 
+    // Test 3: Restore available seats
     @Test
     void shouldRestoreAvailableSeats() {
 
@@ -127,6 +130,7 @@ class BookingCancellationServiceTest {
         assertEquals(100, event.getSeatsAvailable());
     }
 
+    // Test 4: Prevent duplicate cancellation
     @Test
     void shouldRejectAlreadyCancelledBooking() {
 
@@ -149,6 +153,7 @@ class BookingCancellationServiceTest {
                 .save(booking);
     }
 
+    // Test 5: Prevent cancellation by another user
     @Test
     void shouldRejectAnotherUsersBooking() {
 
@@ -187,6 +192,7 @@ class BookingCancellationServiceTest {
                 .save(any(Booking.class));
     }
 
+    // Test 6: Reject nonexistent booking
     @Test
     void shouldRejectNonExistingBooking() {
 
@@ -202,6 +208,7 @@ class BookingCancellationServiceTest {
         );
     }
 
+    // Test 7: Reject invalid booking ID
     @Test
     void shouldRejectInvalidBookingId() {
 
@@ -222,6 +229,7 @@ class BookingCancellationServiceTest {
         );
     }
 
+    // Test 8: Reject invalid user email
     @Test
     void shouldRejectInvalidUserEmail() {
 
@@ -240,5 +248,68 @@ class BookingCancellationServiceTest {
                         100L
                 )
         );
+    }
+
+    // Test 9: Prevent cancellation after event starts
+    @Test
+    void shouldRejectCancellationAfterEventStarts() {
+
+        ReflectionTestUtils.setField(
+                event,
+                "eventDateTime",
+                LocalDateTime.now().minusHours(1)
+        );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> bookingService.cancelBooking(
+                        "rahul@example.com",
+                        100L
+                )
+        );
+
+        assertEquals(
+                "Cannot cancel booking after event starts",
+                exception.getMessage()
+        );
+
+        assertEquals(95, event.getSeatsAvailable());
+
+        assertEquals(
+                BookingStatus.CONFIRMED,
+                booking.getStatus()
+        );
+
+        verify(bookingRepository, never())
+                .save(any(Booking.class));
+    }
+
+    // Test 10: Prevent cancellation when start time is reached
+    @Test
+    void shouldRejectCancellationAtEventStartTime() {
+
+        ReflectionTestUtils.setField(
+                event,
+                "eventDateTime",
+                LocalDateTime.now()
+        );
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> bookingService.cancelBooking(
+                        "rahul@example.com",
+                        100L
+                )
+        );
+
+        assertEquals(95, event.getSeatsAvailable());
+
+        assertEquals(
+                BookingStatus.CONFIRMED,
+                booking.getStatus()
+        );
+
+        verify(bookingRepository, never())
+                .save(any(Booking.class));
     }
 }

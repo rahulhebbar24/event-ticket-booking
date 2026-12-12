@@ -190,6 +190,15 @@ public class BookingService {
                                 booking.getEvent().getId()
                         ));
 
+        // Prevent cancellation after event starts
+        if (!event.getEventDateTime()
+                .isAfter(LocalDateTime.now())) {
+
+            throw new IllegalArgumentException(
+                    "Cannot cancel booking after event starts"
+            );
+        }
+
         // Restore available seats
         event.restoreSeats(booking.getQuantity());
 
