@@ -1,4 +1,3 @@
-
 package com.eventhub.service;
 
 import com.eventhub.exception.EventNotFoundException;
@@ -186,6 +185,46 @@ public class EventService {
         Event existingEvent = getEventById(id);
 
         eventRepository.delete(existingEvent);
+    }
+
+    // Add additional seats to an existing event
+    @Transactional
+    public Event addSeats(Long id, Integer seats) {
+
+        // Validate event ID
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid event ID"
+            );
+        }
+
+        // Validate additional seat quantity
+        if (seats == null || seats <= 0) {
+            throw new IllegalArgumentException(
+                    "Number of seats must be positive"
+            );
+        }
+
+        // Lock event to prevent concurrent seat updates
+        Event event = eventRepository
+                .findByIdForUpdate(id)
+                .orElseThrow(() ->
+                        new EventNotFoundException(id));
+
+        // Prevent integer overflow
+        if (seats > Integer.MAX_VALUE
+                - event.getSeatsAvailable()) {
+
+            throw new IllegalArgumentException(
+                    "Available seat count exceeds maximum limit"
+            );
+        }
+
+        // Increase available seats
+        event.restoreSeats(seats);
+
+        // Save updated event
+        return eventRepository.save(event);
     }
 
     // Common validation for creation and update

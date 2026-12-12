@@ -1,5 +1,5 @@
 package com.eventhub.controller;
-
+import com.eventhub.dto.AddSeatsRequest;
 import com.eventhub.dto.EventRequest;
 import com.eventhub.dto.EventResponse;
 import com.eventhub.model.Event;
@@ -147,5 +147,21 @@ public class EventController {
         eventService.deleteEvent(id);
 
         return ResponseEntity.noContent().build();
+    }
+        // Add additional seats to an existing event
+    @PostMapping("/{id}/add-seats")
+    public ResponseEntity<EventResponse> addSeats(
+            @PathVariable Long id,
+            @RequestBody AddSeatsRequest request
+    ) {
+
+        Event updatedEvent = eventService.addSeats(
+                id,
+                request.seats()
+        );
+
+        return ResponseEntity.ok(
+                EventResponse.from(updatedEvent)
+        );
     }
 }

@@ -81,6 +81,12 @@ public class SecurityConfig {
                                 "/api/events"
                         ).hasRole("ADMIN")
 
+                        // Only ADMIN can add seats
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/events/*/add-seats"
+                        ).hasRole("ADMIN")
+
                         // Only ADMIN can update events
                         .requestMatchers(
                                 HttpMethod.PUT,
