@@ -61,22 +61,44 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        // Public registration and login
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/register",
                                 "/api/auth/login"
                         ).permitAll()
 
+                        // Public event browsing
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/events",
                                 "/api/events/**"
                         ).permitAll()
 
+                        // Only ADMIN can create events
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/events"
+                        ).hasRole("ADMIN")
+
+                        // Only ADMIN can update events
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/events/**"
+                        ).hasRole("ADMIN")
+
+                        // Only ADMIN can delete events
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/events/**"
+                        ).hasRole("ADMIN")
+
+                        // Protect admin endpoints
                         .requestMatchers(
                                 "/api/admin/**"
                         ).hasRole("ADMIN")
 
+                        // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )
 
