@@ -1,8 +1,10 @@
+
 package com.eventhub.service;
 
 import com.eventhub.exception.EventNotFoundException;
 import com.eventhub.model.Event;
 import com.eventhub.repository.EventRepository;
+import com.eventhub.specification.EventSpecification;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,6 +68,63 @@ public class EventService {
         return eventRepository.findAll();
     }
 
+    // Search and filter events at database level
+    @Transactional(readOnly = true)
+    public List<Event> searchEvents(
+            String name,
+            String venue,
+            String category,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            BigDecimal minPrice,
+            BigDecimal maxPrice
+    ) {
+
+        if (startDate != null && endDate != null
+                && startDate.isAfter(endDate)) {
+
+            throw new IllegalArgumentException(
+                    "Start date must not be after end date"
+            );
+        }
+
+        if (minPrice != null
+                && minPrice.compareTo(BigDecimal.ZERO) < 0) {
+
+            throw new IllegalArgumentException(
+                    "Minimum price must not be negative"
+            );
+        }
+
+        if (maxPrice != null
+                && maxPrice.compareTo(BigDecimal.ZERO) < 0) {
+
+            throw new IllegalArgumentException(
+                    "Maximum price must not be negative"
+            );
+        }
+
+        if (minPrice != null && maxPrice != null
+                && minPrice.compareTo(maxPrice) > 0) {
+
+            throw new IllegalArgumentException(
+                    "Minimum price must not exceed maximum price"
+            );
+        }
+
+        return eventRepository.findAll(
+                EventSpecification.filterEvents(
+                        name,
+                        venue,
+                        category,
+                        startDate,
+                        endDate,
+                        minPrice,
+                        maxPrice
+                )
+        );
+    }
+
     // Retrieve an event by ID
     public Event getEventById(Long id) {
 
@@ -99,7 +158,6 @@ public class EventService {
                 seatsAvailable
         );
 
-        // Check uniqueness only if the event code changes
         if (!existingEvent.getEventCode().equals(eventCode)
                 && eventRepository.existsByEventCode(eventCode)) {
 
@@ -130,7 +188,7 @@ public class EventService {
         eventRepository.delete(existingEvent);
     }
 
-    // Common validation for event creation and update
+    // Common validation for creation and update
     private void validateEventDetails(
             String eventCode,
             String name,
@@ -165,16 +223,16 @@ public class EventService {
             );
         }
 
-        if (eventDateTime == null ||
-                !eventDateTime.isAfter(LocalDateTime.now())) {
+        if (eventDateTime == null
+                || !eventDateTime.isAfter(LocalDateTime.now())) {
 
             throw new IllegalArgumentException(
                     "Event date must be in the future"
             );
         }
 
-        if (ticketPrice == null ||
-                ticketPrice.compareTo(BigDecimal.ZERO) < 0) {
+        if (ticketPrice == null
+                || ticketPrice.compareTo(BigDecimal.ZERO) < 0) {
 
             throw new IllegalArgumentException(
                     "Ticket price must not be negative"

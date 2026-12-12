@@ -8,7 +8,10 @@ import com.eventhub.service.EventService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.format.annotation.DateTimeFormat;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -66,6 +69,50 @@ public class EventController {
         return ResponseEntity.ok(
                 EventResponse.from(event)
         );
+    }
+
+    // Search and filter events
+    @GetMapping("/search")
+    public ResponseEntity<List<EventResponse>> searchEvents(
+
+            @RequestParam(name = "name", required = false)
+            String name,
+
+            @RequestParam(name = "venue", required = false)
+            String venue,
+
+            @RequestParam(name = "category", required = false)
+            String category,
+
+            @RequestParam(name = "startDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime startDate,
+
+            @RequestParam(name = "endDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime endDate,
+
+            @RequestParam(name = "minPrice", required = false)
+            BigDecimal minPrice,
+
+            @RequestParam(name = "maxPrice", required = false)
+            BigDecimal maxPrice
+    ) {
+
+        List<EventResponse> events = eventService.searchEvents(
+                name,
+                venue,
+                category,
+                startDate,
+                endDate,
+                minPrice,
+                maxPrice
+        )
+        .stream()
+        .map(EventResponse::from)
+        .toList();
+
+        return ResponseEntity.ok(events);
     }
 
     // Update an existing event
