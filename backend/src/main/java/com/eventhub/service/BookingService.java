@@ -1,5 +1,6 @@
 package com.eventhub.service;
 
+import com.eventhub.exception.BookingNotFoundException;
 import com.eventhub.exception.EventNotFoundException;
 import com.eventhub.model.Booking;
 import com.eventhub.model.Event;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class BookingService {
@@ -30,6 +32,7 @@ public class BookingService {
         this.userRepository = userRepository;
     }
 
+    // Book tickets for an event
     @Transactional
     public Booking bookTickets(
             String email,
@@ -59,11 +62,7 @@ public class BookingService {
         }
 
         // Find authenticated user
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "User not found"
-                        ));
+        User user = findAuthenticatedUser(email);
 
         // Lock event to prevent concurrent overbooking
         Event event = eventRepository
@@ -99,5 +98,63 @@ public class BookingService {
 
         // Save booking
         return bookingRepository.save(booking);
+    }
+
+    // Retrieve authenticated user's booking history
+    @Transactional(readOnly = true)
+    public List<Booking> getBookingHistory(String email) {
+
+        User user = findAuthenticatedUser(email);
+
+        return bookingRepository.findByUserId(
+                user.getId()
+        );
+    }
+
+    // Retrieve individual booking details
+    @Transactional(readOnly = true)
+    public Booking getBookingById(
+            String email,
+            Long bookingId
+    ) {
+
+        // Validate booking ID
+        if (bookingId == null || bookingId <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid booking ID"
+            );
+        }
+
+        User user = findAuthenticatedUser(email);
+
+        // Find booking
+        Booking booking = bookingRepository
+                .findById(bookingId)
+                .orElseThrow(BookingNotFoundException::new);
+
+        // Verify booking ownership
+        if (!user.getId().equals(
+                booking.getUser().getId())) {
+
+            throw new BookingNotFoundException();
+        }
+
+        return booking;
+    }
+
+    // Common helper to find authenticated user
+    private User findAuthenticatedUser(String email) {
+
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException(
+                    "User email is required"
+            );
+        }
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "User not found"
+                        ));
     }
 }
