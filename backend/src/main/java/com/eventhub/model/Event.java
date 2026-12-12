@@ -104,20 +104,37 @@ public class Event {
         this.ticketPrice = ticketPrice;
         this.seatsAvailable = seatsAvailable;
     }
+
+    // Reduce seats after successful booking
     public void reduceSeats(Integer quantity) {
 
-    if (quantity == null || quantity <= 0) {
-        throw new IllegalArgumentException(
-                "Ticket quantity must be positive"
-        );
+        if (quantity == null || quantity <= 0) {
+            throw new IllegalArgumentException(
+                    "Ticket quantity must be positive"
+            );
+        }
+
+        if (quantity > seatsAvailable) {
+            throw new IllegalArgumentException(
+                    "Insufficient available seats"
+            );
+        }
+
+        this.seatsAvailable -= quantity;
     }
 
-    if (quantity > seatsAvailable) {
-        throw new IllegalArgumentException(
-                "Insufficient available seats"
+    // Restore seats after booking cancellation
+    public void restoreSeats(Integer quantity) {
+
+        if (quantity == null || quantity <= 0) {
+            throw new IllegalArgumentException(
+                    "Ticket quantity must be positive"
+            );
+        }
+
+        this.seatsAvailable = Math.addExact(
+                this.seatsAvailable,
+                quantity
         );
     }
-
-    this.seatsAvailable -= quantity;
-}
 }

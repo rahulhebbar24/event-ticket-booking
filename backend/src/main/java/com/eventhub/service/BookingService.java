@@ -3,6 +3,7 @@ package com.eventhub.service;
 import com.eventhub.exception.BookingNotFoundException;
 import com.eventhub.exception.EventNotFoundException;
 import com.eventhub.model.Booking;
+import com.eventhub.model.BookingStatus;
 import com.eventhub.model.Event;
 import com.eventhub.model.User;
 import com.eventhub.repository.BookingRepository;
@@ -140,6 +141,63 @@ public class BookingService {
         }
 
         return booking;
+    }
+
+    // Cancel an existing booking
+    @Transactional
+    public Booking cancelBooking(
+            String email,
+            Long bookingId
+    ) {
+
+        // Validate booking ID
+        if (bookingId == null || bookingId <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid booking ID"
+            );
+        }
+
+        // Find authenticated user
+        User user = findAuthenticatedUser(email);
+
+        // Lock booking to prevent concurrent cancellation
+        Booking booking = bookingRepository
+                .findByIdForUpdate(bookingId)
+                .orElseThrow(BookingNotFoundException::new);
+
+        // Verify booking ownership
+        if (!user.getId().equals(
+                booking.getUser().getId())) {
+
+            throw new BookingNotFoundException();
+        }
+
+        // Prevent duplicate cancellation
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+
+            throw new IllegalArgumentException(
+                    "Booking is already cancelled"
+            );
+        }
+
+        // Lock event before restoring seats
+        Event event = eventRepository
+                .findByIdForUpdate(
+                        booking.getEvent().getId()
+                )
+                .orElseThrow(() ->
+                        new EventNotFoundException(
+                                booking.getEvent().getId()
+                        ));
+
+        // Restore available seats
+        event.restoreSeats(booking.getQuantity());
+
+        // Change booking status to CANCELLED
+        booking.cancel();
+
+        // Save cancelled booking
+        return bookingRepository.save(booking);
     }
 
     // Common helper to find authenticated user

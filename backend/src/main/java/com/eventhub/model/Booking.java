@@ -94,4 +94,16 @@ public class Booking {
     public BookingStatus getStatus() {
         return status;
     }
+
+    // Cancel a confirmed booking
+    public void cancel() {
+
+        if (status == BookingStatus.CANCELLED) {
+            throw new IllegalArgumentException(
+                    "Booking is already cancelled"
+            );
+        }
+
+        this.status = BookingStatus.CANCELLED;
+    }
 }

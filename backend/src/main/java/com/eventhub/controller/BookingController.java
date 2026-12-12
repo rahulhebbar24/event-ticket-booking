@@ -91,4 +91,27 @@ public class BookingController {
                 BookingResponse.from(booking)
         );
     }
+
+    // Cancel an existing booking
+    @PatchMapping("/{id}/cancel")
+    public ResponseEntity<BookingResponse> cancelBooking(
+            @PathVariable Long id,
+            Principal principal
+    ) {
+
+        if (principal == null) {
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .build();
+        }
+
+        Booking booking = bookingService.cancelBooking(
+                principal.getName(),
+                id
+        );
+
+        return ResponseEntity.ok(
+                BookingResponse.from(booking)
+        );
+    }
 }
