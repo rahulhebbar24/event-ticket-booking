@@ -8,6 +8,7 @@ import {
 
 import AuthPage from './pages/AuthPage'
 import EventsPage from './pages/EventsPage'
+import MyBookingsPage from './pages/MyBookingsPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 
@@ -108,10 +109,7 @@ export default function App() {
           path="/bookings"
           element={
             <ProtectedRoute session={session}>
-              <Placeholder
-                title="My Bookings"
-                description="View and manage your tickets."
-              />
+              <MyBookingsPage />
             </ProtectedRoute>
           }
         />
