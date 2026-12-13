@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EventHub</a> &gt; <a href="index.source.html" class="el_package">com.eventhub.exception</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package com.eventhub.exception;
+
+import com.eventhub.dto.ErrorResponse;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.Set;
+
+@RestControllerAdvice
+<span class="fc" id="L14">public class GlobalExceptionHandler {</span>
+
+    private static final String DEFAULT_ERROR_MESSAGE =
+            &quot;Invalid input details&quot;;
+
+<span class="fc" id="L19">    private static final Set&lt;String&gt; SAFE_VALIDATION_MESSAGES =</span>
+<span class="fc" id="L20">            Set.of(</span>
+                    &quot;Event code already exists&quot;,
+                    &quot;Ticket quantity must be positive&quot;,
+                    &quot;Insufficient available seats&quot;,
+                    &quot;Cannot book tickets for past events&quot;,
+                    &quot;Booking is already cancelled&quot;,
+                    &quot;Cannot cancel booking after event starts&quot;,
+                    &quot;Number of seats must be positive&quot;,
+                    &quot;Available seat count exceeds maximum limit&quot;,
+                    &quot;Invalid event ID&quot;,
+                    &quot;Invalid booking ID&quot;
+            );
+
+    @ExceptionHandler(DuplicateEmailException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleDuplicateEmail(
+            DuplicateEmailException exception
+    ) {
+
+<span class="fc" id="L38">        return ResponseEntity</span>
+<span class="fc" id="L39">                .status(HttpStatus.CONFLICT)</span>
+<span class="fc" id="L40">                .body(new ErrorResponse(</span>
+                        &quot;Email already registered&quot;
+                ));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleInvalidInput(
+            IllegalArgumentException exception
+    ) {
+
+<span class="fc" id="L50">        String message = exception.getMessage();</span>
+
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (message == null</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">                || !SAFE_VALIDATION_MESSAGES.contains(message)) {</span>
+
+<span class="fc" id="L55">            message = DEFAULT_ERROR_MESSAGE;</span>
+        }
+
+<span class="fc" id="L58">        return ResponseEntity</span>
+<span class="fc" id="L59">                .status(HttpStatus.BAD_REQUEST)</span>
+<span class="fc" id="L60">                .body(new ErrorResponse(message));</span>
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleInvalidRequestBody(
+            HttpMessageNotReadableException exception
+    ) {
+
+<span class="fc" id="L68">        return ResponseEntity</span>
+<span class="fc" id="L69">                .status(HttpStatus.BAD_REQUEST)</span>
+<span class="fc" id="L70">                .body(new ErrorResponse(</span>
+                        &quot;Invalid request body. Check JSON format and field types.&quot;
+                ));
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleInvalidCredentials(
+            InvalidCredentialsException exception
+    ) {
+
+<span class="fc" id="L80">        return ResponseEntity</span>
+<span class="fc" id="L81">                .status(HttpStatus.UNAUTHORIZED)</span>
+<span class="fc" id="L82">                .body(new ErrorResponse(</span>
+                        &quot;Invalid email or password&quot;
+                ));
+    }
+
+    @ExceptionHandler(EventNotFoundException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleEventNotFound(
+            EventNotFoundException exception
+    ) {
+
+<span class="fc" id="L92">        return ResponseEntity</span>
+<span class="fc" id="L93">                .status(HttpStatus.NOT_FOUND)</span>
+<span class="fc" id="L94">                .body(new ErrorResponse(</span>
+<span class="fc" id="L95">                        exception.getMessage()</span>
+                ));
+    }
+
+    @ExceptionHandler(BookingNotFoundException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleBookingNotFound(
+            BookingNotFoundException exception
+    ) {
+
+<span class="fc" id="L104">        return ResponseEntity</span>
+<span class="fc" id="L105">                .status(HttpStatus.NOT_FOUND)</span>
+<span class="fc" id="L106">                .body(new ErrorResponse(</span>
+<span class="fc" id="L107">                        exception.getMessage()</span>
+                ));
+    }
+
+    @ExceptionHandler(EventHasBookingsException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; handleEventHasBookings(
+            EventHasBookingsException exception
+    ) {
+
+<span class="fc" id="L116">        return ResponseEntity</span>
+<span class="fc" id="L117">                .status(HttpStatus.CONFLICT)</span>
+<span class="fc" id="L118">                .body(new ErrorResponse(</span>
+<span class="fc" id="L119">                        exception.getMessage()</span>
+                ));
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

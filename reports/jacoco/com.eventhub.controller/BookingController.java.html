@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EventHub</a> &gt; <a href="index.source.html" class="el_package">com.eventhub.controller</a> &gt; <span class="el_source">BookingController.java</span></div><h1>BookingController.java</h1><pre class="source lang-java linenums">package com.eventhub.controller;
+
+import com.eventhub.dto.BookingRequest;
+import com.eventhub.dto.EventBookingRequest;
+import com.eventhub.dto.BookingResponse;
+import com.eventhub.model.Booking;
+import com.eventhub.service.BookingService;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api&quot;)
+public class BookingController {
+
+    private final BookingService bookingService;
+
+<span class="fc" id="L22">    public BookingController(BookingService bookingService) {</span>
+<span class="fc" id="L23">        this.bookingService = bookingService;</span>
+<span class="fc" id="L24">    }</span>
+
+    // Existing booking endpoint
+    @PostMapping(&quot;/bookings&quot;)
+    public ResponseEntity&lt;BookingResponse&gt; bookTickets(
+            @RequestBody BookingRequest request,
+            Principal principal
+    ) {
+
+<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (principal == null) {</span>
+<span class="fc" id="L34">            return ResponseEntity</span>
+<span class="fc" id="L35">                    .status(HttpStatus.UNAUTHORIZED)</span>
+<span class="fc" id="L36">                    .build();</span>
+        }
+
+<span class="fc" id="L39">        Booking booking = bookingService.bookTickets(</span>
+<span class="fc" id="L40">                principal.getName(),</span>
+<span class="fc" id="L41">                request.eventId(),</span>
+<span class="fc" id="L42">                request.quantity()</span>
+        );
+
+<span class="fc" id="L45">        return ResponseEntity</span>
+<span class="fc" id="L46">                .status(HttpStatus.CREATED)</span>
+<span class="fc" id="L47">                .body(BookingResponse.from(booking));</span>
+    }
+
+    // Assessment booking endpoint
+    @PostMapping(&quot;/events/{id}/book&quot;)
+    public ResponseEntity&lt;BookingResponse&gt; bookEventTickets(
+            @PathVariable Long id,
+            @RequestBody EventBookingRequest request,
+            Principal principal
+    ) {
+
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (principal == null) {</span>
+<span class="fc" id="L59">            return ResponseEntity</span>
+<span class="fc" id="L60">                    .status(HttpStatus.UNAUTHORIZED)</span>
+<span class="fc" id="L61">                    .build();</span>
+        }
+
+<span class="fc" id="L64">        Booking booking = bookingService.bookTickets(</span>
+<span class="fc" id="L65">                principal.getName(),</span>
+                id,
+<span class="fc" id="L67">                request.tickets()</span>
+        );
+
+<span class="fc" id="L70">        return ResponseEntity</span>
+<span class="fc" id="L71">                .status(HttpStatus.CREATED)</span>
+<span class="fc" id="L72">                .body(BookingResponse.from(booking));</span>
+    }
+
+    // Retrieve authenticated user's booking history
+    @GetMapping({
+            &quot;/bookings&quot;,
+            &quot;/bookings/me&quot;
+    })
+    public ResponseEntity&lt;List&lt;BookingResponse&gt;&gt; getBookingHistory(
+            Principal principal
+    ) {
+
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (principal == null) {</span>
+<span class="fc" id="L85">            return ResponseEntity</span>
+<span class="fc" id="L86">                    .status(HttpStatus.UNAUTHORIZED)</span>
+<span class="fc" id="L87">                    .build();</span>
+        }
+
+<span class="fc" id="L90">        List&lt;BookingResponse&gt; bookings = bookingService</span>
+<span class="fc" id="L91">                .getBookingHistory(principal.getName())</span>
+<span class="fc" id="L92">                .stream()</span>
+<span class="fc" id="L93">                .map(BookingResponse::from)</span>
+<span class="fc" id="L94">                .toList();</span>
+
+<span class="fc" id="L96">        return ResponseEntity.ok(bookings);</span>
+    }
+
+    // Retrieve a specific booking belonging to the user
+    @GetMapping(&quot;/bookings/{id}&quot;)
+    public ResponseEntity&lt;BookingResponse&gt; getBookingById(
+            @PathVariable Long id,
+            Principal principal
+    ) {
+
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (principal == null) {</span>
+<span class="fc" id="L107">            return ResponseEntity</span>
+<span class="fc" id="L108">                    .status(HttpStatus.UNAUTHORIZED)</span>
+<span class="fc" id="L109">                    .build();</span>
+        }
+
+<span class="fc" id="L112">        Booking booking = bookingService.getBookingById(</span>
+<span class="fc" id="L113">                principal.getName(),</span>
+                id
+        );
+
+<span class="fc" id="L117">        return ResponseEntity.ok(</span>
+<span class="fc" id="L118">                BookingResponse.from(booking)</span>
+        );
+    }
+
+    // Support POST and PATCH cancellation endpoints
+    @RequestMapping(
+            value = &quot;/bookings/{id}/cancel&quot;,
+            method = {
+                    RequestMethod.POST,
+                    RequestMethod.PATCH
+            }
+    )
+    public ResponseEntity&lt;BookingResponse&gt; cancelBooking(
+            @PathVariable Long id,
+            Principal principal
+    ) {
+
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        if (principal == null) {</span>
+<span class="fc" id="L136">            return ResponseEntity</span>
+<span class="fc" id="L137">                    .status(HttpStatus.UNAUTHORIZED)</span>
+<span class="fc" id="L138">                    .build();</span>
+        }
+
+<span class="fc" id="L141">        Booking booking = bookingService.cancelBooking(</span>
+<span class="fc" id="L142">                principal.getName(),</span>
+                id
+        );
+
+<span class="fc" id="L146">        return ResponseEntity.ok(</span>
+<span class="fc" id="L147">                BookingResponse.from(booking)</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EventService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EventHub</a> &gt; <a href="index.source.html" class="el_package">com.eventhub.service</a> &gt; <span class="el_source">EventService.java</span></div><h1>EventService.java</h1><pre class="source lang-java linenums">package com.eventhub.service;
+
+import com.eventhub.exception.EventHasBookingsException;
+import com.eventhub.exception.EventNotFoundException;
+import com.eventhub.model.Event;
+import com.eventhub.repository.BookingRepository;
+import com.eventhub.repository.EventRepository;
+import com.eventhub.specification.EventSpecification;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class EventService {
+
+    private final EventRepository eventRepository;
+    private final BookingRepository bookingRepository;
+
+<span class="fc" id="L23">    public EventService(</span>
+            EventRepository eventRepository,
+            BookingRepository bookingRepository
+    ) {
+<span class="fc" id="L27">        this.eventRepository = eventRepository;</span>
+<span class="fc" id="L28">        this.bookingRepository = bookingRepository;</span>
+<span class="fc" id="L29">    }</span>
+
+    // Create a new event
+    @Transactional
+    public Event createEvent(
+            String eventCode,
+            String name,
+            String venue,
+            String category,
+            LocalDateTime eventDateTime,
+            BigDecimal ticketPrice,
+            Integer seatsAvailable
+    ) {
+
+<span class="fc" id="L43">        validateEventDetails(</span>
+<span class="fc" id="L44">                eventCode,</span>
+<span class="fc" id="L45">                name,</span>
+<span class="fc" id="L46">                venue,</span>
+<span class="fc" id="L47">                category,</span>
+<span class="fc" id="L48">                eventDateTime,</span>
+<span class="fc" id="L49">                ticketPrice,</span>
+<span class="fc" id="L50">                seatsAvailable</span>
+        );
+
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (eventRepository.existsByEventCode(eventCode)) {</span>
+<span class="fc" id="L54">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L55">                    &quot;Event code already exists&quot;</span>
+            );
+        }
+
+<span class="fc" id="L59">        Event event = new Event(</span>
+<span class="fc" id="L60">                eventCode,</span>
+<span class="fc" id="L61">                name,</span>
+<span class="fc" id="L62">                venue,</span>
+<span class="fc" id="L63">                category,</span>
+<span class="fc" id="L64">                eventDateTime,</span>
+<span class="fc" id="L65">                ticketPrice,</span>
+<span class="fc" id="L66">                seatsAvailable</span>
+        );
+
+<span class="fc" id="L69">        return eventRepository.save(event);</span>
+    }
+
+    // Retrieve only upcoming events
+    @Transactional(readOnly = true)
+    public List&lt;Event&gt; getAllEvents() {
+
+<span class="fc" id="L76">        return eventRepository.findByEventDateTimeAfter(</span>
+<span class="fc" id="L77">                LocalDateTime.now()</span>
+        );
+    }
+
+    // Search and filter events
+    @Transactional(readOnly = true)
+    public List&lt;Event&gt; searchEvents(
+            String name,
+            String venue,
+            String category,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            BigDecimal minPrice,
+            BigDecimal maxPrice
+    ) {
+
+<span class="pc bpc" id="L93" title="1 of 4 branches missed.">        if (startDate != null &amp;&amp; endDate != null</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">                &amp;&amp; startDate.isAfter(endDate)) {</span>
+
+<span class="fc" id="L96">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L97">                    &quot;Start date must not be after end date&quot;</span>
+            );
+        }
+
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (minPrice != null</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">                &amp;&amp; minPrice.compareTo(BigDecimal.ZERO) &lt; 0) {</span>
+
+<span class="fc" id="L104">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L105">                    &quot;Minimum price must not be negative&quot;</span>
+            );
+        }
+
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (maxPrice != null</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">                &amp;&amp; maxPrice.compareTo(BigDecimal.ZERO) &lt; 0) {</span>
+
+<span class="fc" id="L112">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L113">                    &quot;Maximum price must not be negative&quot;</span>
+            );
+        }
+
+<span class="pc bpc" id="L117" title="1 of 4 branches missed.">        if (minPrice != null &amp;&amp; maxPrice != null</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">                &amp;&amp; minPrice.compareTo(maxPrice) &gt; 0) {</span>
+
+<span class="fc" id="L120">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L121">                    &quot;Minimum price must not exceed maximum price&quot;</span>
+            );
+        }
+
+<span class="fc" id="L125">        return eventRepository.findAll(</span>
+<span class="fc" id="L126">                EventSpecification.filterEvents(</span>
+<span class="fc" id="L127">                        name,</span>
+<span class="fc" id="L128">                        venue,</span>
+<span class="fc" id="L129">                        category,</span>
+<span class="fc" id="L130">                        startDate,</span>
+<span class="fc" id="L131">                        endDate,</span>
+<span class="fc" id="L132">                        minPrice,</span>
+<span class="fc" id="L133">                        maxPrice</span>
+                )
+        );
+    }
+
+    // Retrieve an event by ID
+    public Event getEventById(Long id) {
+
+<span class="fc" id="L141">        return eventRepository.findById(id)</span>
+<span class="fc" id="L142">                .orElseThrow(() -&gt;</span>
+<span class="fc" id="L143">                        new EventNotFoundException(id));</span>
+    }
+
+    // Update event details while preserving inventory
+    @Transactional
+    public Event updateEvent(
+            Long id,
+            String eventCode,
+            String name,
+            String venue,
+            String category,
+            LocalDateTime eventDateTime,
+            BigDecimal ticketPrice,
+            Integer seatsAvailable
+    ) {
+
+<span class="fc" id="L159">        Event existingEvent = getEventByIdForUpdate(id);</span>
+
+<span class="fc" id="L161">        validateEventDetails(</span>
+<span class="fc" id="L162">                eventCode,</span>
+<span class="fc" id="L163">                name,</span>
+<span class="fc" id="L164">                venue,</span>
+<span class="fc" id="L165">                category,</span>
+<span class="fc" id="L166">                eventDateTime,</span>
+<span class="fc" id="L167">                ticketPrice,</span>
+<span class="fc" id="L168">                seatsAvailable</span>
+        );
+
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        if (!existingEvent.getEventCode().equals(eventCode)</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">                &amp;&amp; eventRepository.existsByEventCode(eventCode)) {</span>
+
+<span class="fc" id="L174">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L175">                    &quot;Event code already exists&quot;</span>
+            );
+        }
+
+        // Preserve the latest available seat count
+<span class="fc" id="L180">        existingEvent.updateDetails(</span>
+<span class="fc" id="L181">                eventCode,</span>
+<span class="fc" id="L182">                name,</span>
+<span class="fc" id="L183">                venue,</span>
+<span class="fc" id="L184">                category,</span>
+<span class="fc" id="L185">                eventDateTime,</span>
+<span class="fc" id="L186">                ticketPrice,</span>
+<span class="fc" id="L187">                existingEvent.getSeatsAvailable()</span>
+        );
+
+<span class="fc" id="L190">        return eventRepository.save(existingEvent);</span>
+    }
+
+    // Delete an event only when no bookings exist
+    @Transactional
+    public void deleteEvent(Long id) {
+
+<span class="fc" id="L197">        Event existingEvent = getEventByIdForUpdate(id);</span>
+
+<span class="fc bfc" id="L199" title="All 2 branches covered.">        if (bookingRepository.existsByEventId(id)) {</span>
+<span class="fc" id="L200">            throw new EventHasBookingsException();</span>
+        }
+
+<span class="fc" id="L203">        eventRepository.delete(existingEvent);</span>
+<span class="fc" id="L204">    }</span>
+
+    // Add additional seats to an existing event
+    @Transactional
+    public Event addSeats(Long id, Integer seats) {
+
+<span class="fc bfc" id="L210" title="All 4 branches covered.">        if (id == null || id &lt;= 0) {</span>
+<span class="fc" id="L211">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L212">                    &quot;Invalid event ID&quot;</span>
+            );
+        }
+
+<span class="fc bfc" id="L216" title="All 4 branches covered.">        if (seats == null || seats &lt;= 0) {</span>
+<span class="fc" id="L217">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L218">                    &quot;Number of seats must be positive&quot;</span>
+            );
+        }
+
+<span class="fc" id="L222">        Event event = getEventByIdForUpdate(id);</span>
+
+<span class="fc" id="L224">        if (seats &gt; Integer.MAX_VALUE</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">                - event.getSeatsAvailable()) {</span>
+
+<span class="fc" id="L227">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L228">                    &quot;Available seat count exceeds maximum limit&quot;</span>
+            );
+        }
+
+<span class="fc" id="L232">        event.restoreSeats(seats);</span>
+
+<span class="fc" id="L234">        return eventRepository.save(event);</span>
+    }
+
+    // Retrieve an event using a pessimistic write lock
+    private Event getEventByIdForUpdate(Long id) {
+
+<span class="fc" id="L240">        return eventRepository.findByIdForUpdate(id)</span>
+<span class="fc" id="L241">                .orElseThrow(() -&gt;</span>
+<span class="fc" id="L242">                        new EventNotFoundException(id));</span>
+    }
+
+    // Common validation for creation and update
+    private void validateEventDetails(
+            String eventCode,
+            String name,
+            String venue,
+            String category,
+            LocalDateTime eventDateTime,
+            BigDecimal ticketPrice,
+            Integer seatsAvailable
+    ) {
+
+<span class="pc bpc" id="L256" title="1 of 4 branches missed.">        if (eventCode == null || eventCode.isBlank()) {</span>
+<span class="fc" id="L257">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L258">                    &quot;Event code must not be blank&quot;</span>
+            );
+        }
+
+<span class="pc bpc" id="L262" title="1 of 4 branches missed.">        if (name == null || name.isBlank()) {</span>
+<span class="fc" id="L263">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L264">                    &quot;Event name must not be blank&quot;</span>
+            );
+        }
+
+<span class="pc bpc" id="L268" title="1 of 4 branches missed.">        if (venue == null || venue.isBlank()) {</span>
+<span class="fc" id="L269">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L270">                    &quot;Venue must not be blank&quot;</span>
+            );
+        }
+
+<span class="pc bpc" id="L274" title="1 of 4 branches missed.">        if (category == null || category.isBlank()) {</span>
+<span class="fc" id="L275">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L276">                    &quot;Category must not be blank&quot;</span>
+            );
+        }
+
+<span class="pc bpc" id="L280" title="1 of 2 branches missed.">        if (eventDateTime == null</span>
+<span class="fc bfc" id="L281" title="All 2 branches covered.">                || !eventDateTime.isAfter(LocalDateTime.now())) {</span>
+
+<span class="fc" id="L283">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L284">                    &quot;Event date must be in the future&quot;</span>
+            );
+        }
+
+<span class="pc bpc" id="L288" title="1 of 2 branches missed.">        if (ticketPrice == null</span>
+<span class="fc bfc" id="L289" title="All 2 branches covered.">                || ticketPrice.compareTo(BigDecimal.ZERO) &lt; 0) {</span>
+
+<span class="fc" id="L291">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L292">                    &quot;Ticket price must not be negative&quot;</span>
+            );
+        }
+
+<span class="pc bpc" id="L296" title="1 of 4 branches missed.">        if (seatsAvailable == null || seatsAvailable &lt; 0) {</span>
+
+<span class="fc" id="L298">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L299">                    &quot;Available seats must not be negative&quot;</span>
+            );
+        }
+<span class="fc" id="L302">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

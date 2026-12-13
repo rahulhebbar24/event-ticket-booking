@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EventHub</a> &gt; <a href="index.source.html" class="el_package">com.eventhub.service</a> &gt; <span class="el_source">BookingService.java</span></div><h1>BookingService.java</h1><pre class="source lang-java linenums">package com.eventhub.service;
+
+import com.eventhub.exception.BookingNotFoundException;
+import com.eventhub.exception.EventNotFoundException;
+import com.eventhub.model.Booking;
+import com.eventhub.model.BookingStatus;
+import com.eventhub.model.Event;
+import com.eventhub.model.User;
+import com.eventhub.repository.BookingRepository;
+import com.eventhub.repository.EventRepository;
+import com.eventhub.repository.UserRepository;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class BookingService {
+
+    private final BookingRepository bookingRepository;
+    private final EventRepository eventRepository;
+    private final UserRepository userRepository;
+
+<span class="fc" id="L26">    public BookingService(</span>
+            BookingRepository bookingRepository,
+            EventRepository eventRepository,
+            UserRepository userRepository
+    ) {
+<span class="fc" id="L31">        this.bookingRepository = bookingRepository;</span>
+<span class="fc" id="L32">        this.eventRepository = eventRepository;</span>
+<span class="fc" id="L33">        this.userRepository = userRepository;</span>
+<span class="fc" id="L34">    }</span>
+
+    // Book tickets for an event
+    @Transactional
+    public Booking bookTickets(
+            String email,
+            Long eventId,
+            Integer quantity
+    ) {
+
+        // Validate ticket quantity
+<span class="fc bfc" id="L45" title="All 4 branches covered.">        if (quantity == null || quantity &lt;= 0) {</span>
+<span class="fc" id="L46">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L47">                    &quot;Ticket quantity must be positive&quot;</span>
+            );
+        }
+
+        // Validate user email
+<span class="pc bpc" id="L52" title="2 of 4 branches missed.">        if (email == null || email.isBlank()) {</span>
+<span class="nc" id="L53">            throw new IllegalArgumentException(</span>
+<span class="nc" id="L54">                    &quot;User email is required&quot;</span>
+            );
+        }
+
+        // Validate event ID
+<span class="pc bpc" id="L59" title="2 of 4 branches missed.">        if (eventId == null || eventId &lt;= 0) {</span>
+<span class="nc" id="L60">            throw new IllegalArgumentException(</span>
+<span class="nc" id="L61">                    &quot;Invalid event ID&quot;</span>
+            );
+        }
+
+        // Find authenticated user
+<span class="fc" id="L66">        User user = findAuthenticatedUser(email);</span>
+
+        // Lock event to prevent concurrent overbooking
+<span class="fc" id="L69">        Event event = eventRepository</span>
+<span class="fc" id="L70">                .findByIdForUpdate(eventId)</span>
+<span class="fc" id="L71">                .orElseThrow(() -&gt;</span>
+<span class="fc" id="L72">                        new EventNotFoundException(eventId));</span>
+
+        // Prevent booking for past events
+<span class="fc" id="L75">        if (!event.getEventDateTime()</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">                .isAfter(LocalDateTime.now())) {</span>
+
+<span class="fc" id="L78">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L79">                    &quot;Cannot book tickets for past events&quot;</span>
+            );
+        }
+
+        // Check available seats
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (quantity &gt; event.getSeatsAvailable()) {</span>
+<span class="fc" id="L85">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L86">                    &quot;Insufficient available seats&quot;</span>
+            );
+        }
+
+        // Reduce available seats
+<span class="fc" id="L91">        event.reduceSeats(quantity);</span>
+
+        // Create confirmed booking
+<span class="fc" id="L94">        Booking booking = new Booking(</span>
+<span class="fc" id="L95">                user,</span>
+<span class="fc" id="L96">                event,</span>
+<span class="fc" id="L97">                quantity</span>
+        );
+
+        // Save booking
+<span class="fc" id="L101">        return bookingRepository.save(booking);</span>
+    }
+
+    // Retrieve authenticated user's booking history
+    @Transactional(readOnly = true)
+    public List&lt;Booking&gt; getBookingHistory(String email) {
+
+<span class="fc" id="L108">        User user = findAuthenticatedUser(email);</span>
+
+<span class="fc" id="L110">        return bookingRepository.findByUserId(</span>
+<span class="fc" id="L111">                user.getId()</span>
+        );
+    }
+
+    // Retrieve individual booking details
+    @Transactional(readOnly = true)
+    public Booking getBookingById(
+            String email,
+            Long bookingId
+    ) {
+
+        // Validate booking ID
+<span class="pc bpc" id="L123" title="1 of 4 branches missed.">        if (bookingId == null || bookingId &lt;= 0) {</span>
+<span class="fc" id="L124">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L125">                    &quot;Invalid booking ID&quot;</span>
+            );
+        }
+
+<span class="fc" id="L129">        User user = findAuthenticatedUser(email);</span>
+
+        // Find booking
+<span class="fc" id="L132">        Booking booking = bookingRepository</span>
+<span class="fc" id="L133">                .findById(bookingId)</span>
+<span class="fc" id="L134">                .orElseThrow(BookingNotFoundException::new);</span>
+
+        // Verify booking ownership
+<span class="fc" id="L137">        if (!user.getId().equals(</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">                booking.getUser().getId())) {</span>
+
+<span class="fc" id="L140">            throw new BookingNotFoundException();</span>
+        }
+
+<span class="fc" id="L143">        return booking;</span>
+    }
+
+    // Cancel an existing booking
+    @Transactional
+    public Booking cancelBooking(
+            String email,
+            Long bookingId
+    ) {
+
+        // Validate booking ID
+<span class="fc bfc" id="L154" title="All 4 branches covered.">        if (bookingId == null || bookingId &lt;= 0) {</span>
+<span class="fc" id="L155">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L156">                    &quot;Invalid booking ID&quot;</span>
+            );
+        }
+
+        // Find authenticated user
+<span class="fc" id="L161">        User user = findAuthenticatedUser(email);</span>
+
+        // Lock booking to prevent concurrent cancellation
+<span class="fc" id="L164">        Booking booking = bookingRepository</span>
+<span class="fc" id="L165">                .findByIdForUpdate(bookingId)</span>
+<span class="fc" id="L166">                .orElseThrow(BookingNotFoundException::new);</span>
+
+        // Verify booking ownership
+<span class="fc" id="L169">        if (!user.getId().equals(</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">                booking.getUser().getId())) {</span>
+
+<span class="fc" id="L172">            throw new BookingNotFoundException();</span>
+        }
+
+        // Prevent duplicate cancellation
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (booking.getStatus() == BookingStatus.CANCELLED) {</span>
+
+<span class="fc" id="L178">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L179">                    &quot;Booking is already cancelled&quot;</span>
+            );
+        }
+
+        // Lock event before restoring seats
+<span class="fc" id="L184">        Event event = eventRepository</span>
+<span class="fc" id="L185">                .findByIdForUpdate(</span>
+<span class="fc" id="L186">                        booking.getEvent().getId()</span>
+                )
+<span class="fc" id="L188">                .orElseThrow(() -&gt;</span>
+<span class="nc" id="L189">                        new EventNotFoundException(</span>
+<span class="nc" id="L190">                                booking.getEvent().getId()</span>
+<span class="nc" id="L191">                        ));</span>
+
+        // Prevent cancellation after event starts
+<span class="fc" id="L194">        if (!event.getEventDateTime()</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">                .isAfter(LocalDateTime.now())) {</span>
+
+<span class="fc" id="L197">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L198">                    &quot;Cannot cancel booking after event starts&quot;</span>
+            );
+        }
+
+        // Restore available seats
+<span class="fc" id="L203">        event.restoreSeats(booking.getQuantity());</span>
+
+        // Change booking status to CANCELLED
+<span class="fc" id="L206">        booking.cancel();</span>
+
+        // Save cancelled booking
+<span class="fc" id="L209">        return bookingRepository.save(booking);</span>
+    }
+
+    // Common helper to find authenticated user
+    private User findAuthenticatedUser(String email) {
+
+<span class="fc bfc" id="L215" title="All 4 branches covered.">        if (email == null || email.isBlank()) {</span>
+<span class="fc" id="L216">            throw new IllegalArgumentException(</span>
+<span class="fc" id="L217">                    &quot;User email is required&quot;</span>
+            );
+        }
+
+<span class="fc" id="L221">        return userRepository.findByEmail(email)</span>
+<span class="fc" id="L222">                .orElseThrow(() -&gt;</span>
+<span class="fc" id="L223">                        new IllegalArgumentException(</span>
+<span class="fc" id="L224">                                &quot;User not found&quot;</span>
+<span class="fc" id="L225">                        ));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BookingResponse.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EventHub</a> &gt; <a href="index.source.html" class="el_package">com.eventhub.dto</a> &gt; <span class="el_source">BookingResponse.java</span></div><h1>BookingResponse.java</h1><pre class="source lang-java linenums">package com.eventhub.dto;
+
+import com.eventhub.model.Booking;
+import com.eventhub.model.BookingStatus;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+<span class="fc" id="L9">public record BookingResponse(</span>
+        Long id,
+        Long eventId,
+        String eventName,
+        Integer quantity,
+        BigDecimal totalPrice,
+        LocalDateTime bookingDateTime,
+        BookingStatus status
+) {
+
+    public static BookingResponse from(Booking booking) {
+
+<span class="fc" id="L21">        return new BookingResponse(</span>
+<span class="fc" id="L22">                booking.getId(),</span>
+<span class="fc" id="L23">                booking.getEvent().getId(),</span>
+<span class="fc" id="L24">                booking.getEvent().getName(),</span>
+<span class="fc" id="L25">                booking.getQuantity(),</span>
+<span class="fc" id="L26">                booking.getTotalPrice(),</span>
+<span class="fc" id="L27">                booking.getBookingDateTime(),</span>
+<span class="fc" id="L28">                booking.getStatus()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

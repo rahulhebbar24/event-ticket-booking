@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EventHub</a> &gt; <a href="index.source.html" class="el_package">com.eventhub.service</a> &gt; <span class="el_source">AuthService.java</span></div><h1>AuthService.java</h1><pre class="source lang-java linenums">package com.eventhub.service;
+
+import com.eventhub.exception.DuplicateEmailException;
+import com.eventhub.exception.InvalidCredentialsException;
+import com.eventhub.model.User;
+import com.eventhub.repository.UserRepository;
+
+import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.regex.Pattern;
+
+@Service
+public class AuthService {
+
+    private static final int MIN_PASSWORD_LENGTH = 8;
+
+<span class="fc" id="L18">    private static final Pattern EMAIL_PATTERN =</span>
+<span class="fc" id="L19">            Pattern.compile(&quot;^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$&quot;);</span>
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder
+<span class="fc" id="L27">    ) {</span>
+<span class="fc" id="L28">        this.userRepository = userRepository;</span>
+<span class="fc" id="L29">        this.passwordEncoder = passwordEncoder;</span>
+<span class="fc" id="L30">    }</span>
+
+    // User Registration
+    public String register(
+            String name,
+            String email,
+            String password
+    ) {
+
+<span class="fc" id="L39">        validateRegistrationDetails(name, email, password);</span>
+
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (userRepository.existsByEmail(email)) {</span>
+<span class="fc" id="L42">            throw new DuplicateEmailException(email);</span>
+        }
+
+<span class="fc" id="L45">        String hashedPassword = passwordEncoder.encode(password);</span>
+
+<span class="fc" id="L47">        User user = new User(</span>
+                name,
+                email,
+                hashedPassword
+        );
+
+<span class="fc" id="L53">        userRepository.save(user);</span>
+
+<span class="fc" id="L55">        return email;</span>
+    }
+
+    // User Login
+    public User login(String email, String password) {
+
+<span class="fc" id="L61">        validateLoginDetails(email, password);</span>
+
+<span class="fc" id="L63">        User user = userRepository.findByEmail(email)</span>
+<span class="fc" id="L64">                .orElseThrow(InvalidCredentialsException::new);</span>
+
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (!passwordEncoder.matches(</span>
+                password,
+<span class="fc" id="L68">                user.getPassword()</span>
+        )) {
+<span class="fc" id="L70">            throw new InvalidCredentialsException();</span>
+        }
+
+<span class="fc" id="L73">        return user;</span>
+    }
+
+    // Registration Validation
+    private void validateRegistrationDetails(
+            String name,
+            String email,
+            String password
+    ) {
+
+<span class="fc bfc" id="L83" title="All 4 branches covered.">        if (name == null || name.isBlank()) {</span>
+<span class="fc" id="L84">            throw new IllegalArgumentException(</span>
+                    &quot;Name must not be blank&quot;
+            );
+        }
+
+<span class="fc bfc" id="L89" title="All 4 branches covered.">        if (email == null || email.isBlank()) {</span>
+<span class="fc" id="L90">            throw new IllegalArgumentException(</span>
+                    &quot;Email must not be blank&quot;
+            );
+        }
+
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (!EMAIL_PATTERN.matcher(email).matches()) {</span>
+<span class="fc" id="L96">            throw new IllegalArgumentException(</span>
+                    &quot;Invalid email format&quot;
+            );
+        }
+
+<span class="fc bfc" id="L101" title="All 4 branches covered.">        if (password == null || password.isBlank()) {</span>
+<span class="fc" id="L102">            throw new IllegalArgumentException(</span>
+                    &quot;Password must not be blank&quot;
+            );
+        }
+
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (password.length() &lt; MIN_PASSWORD_LENGTH) {</span>
+<span class="fc" id="L108">            throw new IllegalArgumentException(</span>
+                    &quot;Password must contain at least 8 characters&quot;
+            );
+        }
+<span class="fc" id="L112">    }</span>
+
+    // Login Validation
+    private void validateLoginDetails(
+            String email,
+            String password
+    ) {
+
+<span class="fc bfc" id="L120" title="All 4 branches covered.">        if (email == null || email.isBlank()) {</span>
+<span class="fc" id="L121">            throw new IllegalArgumentException(</span>
+                    &quot;Email must not be blank&quot;
+            );
+        }
+
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        if (!EMAIL_PATTERN.matcher(email).matches()) {</span>
+<span class="nc" id="L127">            throw new IllegalArgumentException(</span>
+                    &quot;Invalid email format&quot;
+            );
+        }
+
+<span class="fc bfc" id="L132" title="All 4 branches covered.">        if (password == null || password.isBlank()) {</span>
+<span class="fc" id="L133">            throw new IllegalArgumentException(</span>
+                    &quot;Password must not be blank&quot;
+            );
+        }
+<span class="fc" id="L137">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

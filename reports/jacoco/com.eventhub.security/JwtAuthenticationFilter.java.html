@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JwtAuthenticationFilter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">EventHub</a> &gt; <a href="index.source.html" class="el_package">com.eventhub.security</a> &gt; <span class="el_source">JwtAuthenticationFilter.java</span></div><h1>JwtAuthenticationFilter.java</h1><pre class="source lang-java linenums">package com.eventhub.security;
+
+import com.eventhub.model.Role;
+import com.eventhub.service.JwtService;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import io.jsonwebtoken.JwtException;
+
+import java.io.IOException;
+import java.util.List;
+
+public class JwtAuthenticationFilter
+        extends OncePerRequestFilter {
+
+    private final JwtService jwtService;
+
+    public JwtAuthenticationFilter(
+            JwtService jwtService
+<span class="fc" id="L30">    ) {</span>
+<span class="fc" id="L31">        this.jwtService = jwtService;</span>
+<span class="fc" id="L32">    }</span>
+
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    ) throws ServletException, IOException {
+
+<span class="fc" id="L41">        String authorizationHeader =</span>
+<span class="fc" id="L42">                request.getHeader(&quot;Authorization&quot;);</span>
+
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (authorizationHeader == null</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">                || !authorizationHeader.startsWith(&quot;Bearer &quot;)) {</span>
+
+<span class="fc" id="L47">            filterChain.doFilter(request, response);</span>
+<span class="fc" id="L48">            return;</span>
+        }
+
+<span class="fc" id="L51">        String token = authorizationHeader.substring(7);</span>
+
+<span class="fc" id="L53">        if (SecurityContextHolder.getContext()</span>
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">                .getAuthentication() == null) {</span>
+
+            try {
+
+<span class="fc bfc" id="L58" title="All 2 branches covered.">                if (jwtService.isTokenValid(token)) {</span>
+
+<span class="fc" id="L60">                    String email =</span>
+<span class="fc" id="L61">                            jwtService.extractEmail(token);</span>
+
+<span class="fc" id="L63">                    Role role =</span>
+<span class="fc" id="L64">                            jwtService.extractRole(token);</span>
+
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">                    if (email != null</span>
+<span class="pc bpc" id="L67" title="2 of 4 branches missed.">                            &amp;&amp; !email.isBlank()</span>
+                            &amp;&amp; role != null) {
+
+<span class="fc" id="L70">                        SimpleGrantedAuthority authority =</span>
+                                new SimpleGrantedAuthority(
+<span class="fc" id="L72">                                        &quot;ROLE_&quot; + role.name()</span>
+                                );
+
+<span class="fc" id="L75">                        UsernamePasswordAuthenticationToken authentication =</span>
+                                new UsernamePasswordAuthenticationToken(
+                                        email,
+                                        null,
+<span class="fc" id="L79">                                        List.of(authority)</span>
+                                );
+
+<span class="fc" id="L82">                        authentication.setDetails(</span>
+                                new WebAuthenticationDetailsSource()
+<span class="fc" id="L84">                                        .buildDetails(request)</span>
+                        );
+
+                        SecurityContext context =
+<span class="fc" id="L88">                                SecurityContextHolder.createEmptyContext();</span>
+
+<span class="fc" id="L90">                        context.setAuthentication(authentication);</span>
+
+<span class="fc" id="L92">                        SecurityContextHolder.setContext(context);</span>
+                    }
+                }
+
+<span class="nc" id="L96">            } catch (JwtException | IllegalArgumentException e) {</span>
+
+<span class="nc" id="L98">                SecurityContextHolder.clearContext();</span>
+<span class="fc" id="L99">            }</span>
+        }
+
+<span class="fc" id="L102">        filterChain.doFilter(request, response);</span>
+<span class="fc" id="L103">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
