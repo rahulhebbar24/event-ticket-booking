@@ -7,6 +7,7 @@ import {
 } from 'react-router-dom'
 
 import AuthPage from './pages/AuthPage'
+import EventsPage from './pages/EventsPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 
@@ -98,10 +99,7 @@ export default function App() {
           path="/events"
           element={
             <ProtectedRoute session={session}>
-              <Placeholder
-                title="Explore Events"
-                description="Discover upcoming events."
-              />
+              <EventsPage />
             </ProtectedRoute>
           }
         />
