@@ -56,7 +56,9 @@ class EventSecurityIntegrationTest {
         );
 
         LocalDateTime eventDateTime =
-                LocalDateTime.now().plusDays(10).withNano(0);
+                LocalDateTime.now()
+                        .plusDays(10)
+                        .withNano(0);
 
         Event event = new Event(
                 "EVT-" + UUID.randomUUID(),
@@ -68,7 +70,9 @@ class EventSecurityIntegrationTest {
                 100
         );
 
-        eventId = eventRepository.saveAndFlush(event).getId();
+        eventId = eventRepository
+                .saveAndFlush(event)
+                .getId();
 
         requestBody = """
                 {
@@ -86,23 +90,91 @@ class EventSecurityIntegrationTest {
                 );
     }
 
-    // Public event access
+    // Protected event browsing
 
     @Test
-    void shouldAllowGuestToViewAllEvents()
+    void shouldRejectGuestFromViewingAllEvents()
             throws Exception {
 
-        mockMvc.perform(get("/api/events"))
-                .andExpect(status().isOk());
+        mockMvc.perform(
+                get("/api/events")
+        ).andExpect(status().isUnauthorized());
     }
 
     @Test
-    void shouldAllowGuestToViewEventById()
+    void shouldRejectGuestFromViewingEventById()
             throws Exception {
 
-        mockMvc.perform(get("/api/events/" + eventId))
+        mockMvc.perform(
+                get("/api/events/" + eventId)
+        ).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldRejectGuestFromSearchingEvents()
+            throws Exception {
+
+        mockMvc.perform(
+                get("/api/events/search")
+                        .param("name", "Music")
+        ).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldAllowAuthenticatedUserToViewAllEvents()
+            throws Exception {
+
+        mockMvc.perform(
+                get("/api/events")
+                        .header(
+                                "Authorization",
+                                "Bearer " + userToken
+                        )
+        ).andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldAllowAuthenticatedUserToViewEventById()
+            throws Exception {
+
+        mockMvc.perform(
+                get("/api/events/" + eventId)
+                        .header(
+                                "Authorization",
+                                "Bearer " + userToken
+                        )
+        )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(eventId));
+    }
+
+    @Test
+    void shouldAllowAuthenticatedUserToSearchEvents()
+            throws Exception {
+
+        mockMvc.perform(
+                get("/api/events/search")
+                        .param("name", "Music Festival")
+                        .header(
+                                "Authorization",
+                                "Bearer " + userToken
+                        )
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
+
+    @Test
+    void shouldAllowAdminToViewAllEvents()
+            throws Exception {
+
+        mockMvc.perform(
+                get("/api/events")
+                        .header(
+                                "Authorization",
+                                "Bearer " + adminToken
+                        )
+        ).andExpect(status().isOk());
     }
 
     // Event creation security
@@ -111,33 +183,41 @@ class EventSecurityIntegrationTest {
     void shouldRejectEventCreationWithoutToken()
             throws Exception {
 
-        mockMvc.perform(post("/api/events")
+        mockMvc.perform(
+                post("/api/events")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestBody))
-                .andExpect(status().isUnauthorized());
+                        .content(requestBody)
+        ).andExpect(status().isUnauthorized());
     }
 
     @Test
     void shouldRejectEventCreationForNormalUser()
             throws Exception {
 
-        mockMvc.perform(post("/api/events")
-                        .header("Authorization",
-                                "Bearer " + userToken)
+        mockMvc.perform(
+                post("/api/events")
+                        .header(
+                                "Authorization",
+                                "Bearer " + userToken
+                        )
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestBody))
-                .andExpect(status().isForbidden());
+                        .content(requestBody)
+        ).andExpect(status().isForbidden());
     }
 
     @Test
     void shouldAllowEventCreationForAdmin()
             throws Exception {
 
-        mockMvc.perform(post("/api/events")
-                        .header("Authorization",
-                                "Bearer " + adminToken)
+        mockMvc.perform(
+                post("/api/events")
+                        .header(
+                                "Authorization",
+                                "Bearer " + adminToken
+                        )
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestBody))
+                        .content(requestBody)
+        )
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name")
                         .value("Technology Conference"));
@@ -149,33 +229,41 @@ class EventSecurityIntegrationTest {
     void shouldRejectEventUpdateWithoutToken()
             throws Exception {
 
-        mockMvc.perform(put("/api/events/" + eventId)
+        mockMvc.perform(
+                put("/api/events/" + eventId)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestBody))
-                .andExpect(status().isUnauthorized());
+                        .content(requestBody)
+        ).andExpect(status().isUnauthorized());
     }
 
     @Test
     void shouldRejectEventUpdateForNormalUser()
             throws Exception {
 
-        mockMvc.perform(put("/api/events/" + eventId)
-                        .header("Authorization",
-                                "Bearer " + userToken)
+        mockMvc.perform(
+                put("/api/events/" + eventId)
+                        .header(
+                                "Authorization",
+                                "Bearer " + userToken
+                        )
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestBody))
-                .andExpect(status().isForbidden());
+                        .content(requestBody)
+        ).andExpect(status().isForbidden());
     }
 
     @Test
     void shouldAllowEventUpdateForAdmin()
             throws Exception {
 
-        mockMvc.perform(put("/api/events/" + eventId)
-                        .header("Authorization",
-                                "Bearer " + adminToken)
+        mockMvc.perform(
+                put("/api/events/" + eventId)
+                        .header(
+                                "Authorization",
+                                "Bearer " + adminToken
+                        )
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestBody))
+                        .content(requestBody)
+        )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name")
                         .value("Technology Conference"));
@@ -187,28 +275,35 @@ class EventSecurityIntegrationTest {
     void shouldRejectEventDeletionWithoutToken()
             throws Exception {
 
-        mockMvc.perform(delete("/api/events/" + eventId))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(
+                delete("/api/events/" + eventId)
+        ).andExpect(status().isUnauthorized());
     }
 
     @Test
     void shouldRejectEventDeletionForNormalUser()
             throws Exception {
 
-        mockMvc.perform(delete("/api/events/" + eventId)
-                        .header("Authorization",
-                                "Bearer " + userToken))
-                .andExpect(status().isForbidden());
+        mockMvc.perform(
+                delete("/api/events/" + eventId)
+                        .header(
+                                "Authorization",
+                                "Bearer " + userToken
+                        )
+        ).andExpect(status().isForbidden());
     }
 
     @Test
     void shouldAllowEventDeletionForAdmin()
             throws Exception {
 
-        mockMvc.perform(delete("/api/events/" + eventId)
-                        .header("Authorization",
-                                "Bearer " + adminToken))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(
+                delete("/api/events/" + eventId)
+                        .header(
+                                "Authorization",
+                                "Bearer " + adminToken
+                        )
+        ).andExpect(status().isNoContent());
     }
 
     // Invalid JWT security
@@ -217,11 +312,14 @@ class EventSecurityIntegrationTest {
     void shouldRejectEventCreationWithInvalidToken()
             throws Exception {
 
-        mockMvc.perform(post("/api/events")
-                        .header("Authorization",
-                                "Bearer invalid-token")
+        mockMvc.perform(
+                post("/api/events")
+                        .header(
+                                "Authorization",
+                                "Bearer invalid-token"
+                        )
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestBody))
-                .andExpect(status().isUnauthorized());
+                        .content(requestBody)
+        ).andExpect(status().isUnauthorized());
     }
 }

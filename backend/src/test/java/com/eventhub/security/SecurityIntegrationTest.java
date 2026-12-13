@@ -33,8 +33,8 @@ class SecurityIntegrationTest {
     static class TestController {
 
         @GetMapping("/api/events/security-test")
-        public String publicEndpoint() {
-            return "Public access";
+        public String eventEndpoint() {
+            return "Authenticated event access";
         }
 
         @GetMapping("/api/user/security-test")
@@ -48,14 +48,36 @@ class SecurityIntegrationTest {
         }
     }
 
+    // Protected event access
+
     @Test
-    void shouldAllowPublicEventAccessWithoutToken()
+    void shouldRejectEventAccessWithoutToken()
             throws Exception {
 
         mockMvc.perform(
                 get("/api/events/security-test")
+        ).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldAllowEventAccessWithValidToken()
+            throws Exception {
+
+        String token = jwtService.generateToken(
+                "user@example.com",
+                Role.USER
+        );
+
+        mockMvc.perform(
+                get("/api/events/security-test")
+                        .header(
+                                "Authorization",
+                                "Bearer " + token
+                        )
         ).andExpect(status().isOk());
     }
+
+    // Protected user endpoints
 
     @Test
     void shouldRejectProtectedEndpointWithoutToken()
@@ -96,6 +118,8 @@ class SecurityIntegrationTest {
                         )
         ).andExpect(status().isUnauthorized());
     }
+
+    // Admin endpoint security
 
     @Test
     void shouldRejectAdminEndpointWithoutToken()
@@ -141,6 +165,8 @@ class SecurityIntegrationTest {
                         )
         ).andExpect(status().isOk());
     }
+
+    // Public authentication endpoints
 
     @Test
     void shouldAllowRegistrationRequestWithoutToken()

@@ -68,12 +68,12 @@ public class SecurityConfig {
                                 "/api/auth/login"
                         ).permitAll()
 
-                        // Public event browsing
+                        // Event browsing requires authentication
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/events",
                                 "/api/events/**"
-                        ).permitAll()
+                        ).authenticated()
 
                         // Only ADMIN can create events
                         .requestMatchers(

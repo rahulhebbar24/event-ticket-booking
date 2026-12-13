@@ -3,6 +3,7 @@ package com.eventhub.service;
 
 import com.eventhub.model.Event;
 import com.eventhub.repository.EventRepository;
+import com.eventhub.repository.BookingRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,7 @@ class EventSearchServiceTest {
     void setUp() {
 
         eventRepository = mock(EventRepository.class);
-        eventService = new EventService(eventRepository);
+        eventService = new EventService(eventRepository, mock(BookingRepository.class));
 
         musicEvent = new Event(
                 "EVT001",

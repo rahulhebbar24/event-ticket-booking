@@ -21,6 +21,8 @@ public interface BookingRepository
 
     List<Booking> findByEventId(Long eventId);
 
+    boolean existsByEventId(Long eventId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM Booking b WHERE b.id = :id")
     Optional<Booking> findByIdForUpdate(

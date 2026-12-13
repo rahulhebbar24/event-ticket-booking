@@ -3,6 +3,7 @@ package com.eventhub.service;
 import com.eventhub.exception.EventNotFoundException;
 import com.eventhub.model.Event;
 import com.eventhub.repository.EventRepository;
+import com.eventhub.repository.BookingRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ class EventAddSeatsServiceTest {
 
         eventRepository = mock(EventRepository.class);
 
-        eventService = new EventService(eventRepository);
+        eventService = new EventService(eventRepository, mock(BookingRepository.class));
 
         event = new Event(
                 "EVT001",

@@ -2,6 +2,7 @@ package com.eventhub.service;
 
 import com.eventhub.model.Event;
 import com.eventhub.repository.EventRepository;
+import com.eventhub.repository.BookingRepository;
 import com.eventhub.exception.EventNotFoundException;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
 
 class EventRetrievalServiceTest {
 
@@ -26,7 +28,7 @@ class EventRetrievalServiceTest {
 
         eventRepository = mock(EventRepository.class);
 
-        eventService = new EventService(eventRepository);
+        eventService = new EventService(eventRepository, mock(BookingRepository.class));
 
         event = new Event(
                 "EVT001",
@@ -40,29 +42,47 @@ class EventRetrievalServiceTest {
     }
 
     @Test
-    void shouldReturnAllEvents() {
+    void shouldReturnUpcomingEvents() {
 
-        when(eventRepository.findAll())
-                .thenReturn(List.of(event));
+        when(eventRepository.findByEventDateTimeAfter(
+                any(LocalDateTime.class)
+        )).thenReturn(List.of(event));
 
         List<Event> events = eventService.getAllEvents();
 
         assertEquals(1, events.size());
-        assertEquals("EVT001", events.get(0).getEventCode());
 
-        verify(eventRepository).findAll();
+        assertEquals(
+                "EVT001",
+                events.get(0).getEventCode()
+        );
+
+        verify(eventRepository)
+                .findByEventDateTimeAfter(
+                        any(LocalDateTime.class)
+                );
+
+        verify(eventRepository, never()).findAll();
     }
 
     @Test
-    void shouldReturnEmptyListWhenNoEventsExist() {
+    void shouldReturnEmptyListWhenNoUpcomingEventsExist() {
 
-        when(eventRepository.findAll())
-                .thenReturn(List.of());
+        when(eventRepository.findByEventDateTimeAfter(
+                any(LocalDateTime.class)
+        )).thenReturn(List.of());
 
         List<Event> events = eventService.getAllEvents();
 
         assertNotNull(events);
         assertTrue(events.isEmpty());
+
+        verify(eventRepository)
+                .findByEventDateTimeAfter(
+                        any(LocalDateTime.class)
+                );
+
+        verify(eventRepository, never()).findAll();
     }
 
     @Test

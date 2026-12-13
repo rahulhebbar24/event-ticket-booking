@@ -2,6 +2,7 @@ package com.eventhub.service;
 
 import com.eventhub.model.Event;
 import com.eventhub.repository.EventRepository;
+import com.eventhub.repository.BookingRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,7 @@ class EventServiceTest {
     void setUp() {
 
         eventRepository = mock(EventRepository.class);
-        eventService = new EventService(eventRepository);
+        eventService = new EventService(eventRepository, mock(BookingRepository.class));
         eventDateTime = LocalDateTime.now().plusDays(10);
 
         when(eventRepository.save(any(Event.class)))

@@ -1,7 +1,9 @@
 package com.eventhub.service;
 
+import com.eventhub.exception.EventHasBookingsException;
 import com.eventhub.exception.EventNotFoundException;
 import com.eventhub.model.Event;
+import com.eventhub.repository.BookingRepository;
 import com.eventhub.repository.EventRepository;
 import com.eventhub.specification.EventSpecification;
 
@@ -16,9 +18,14 @@ import java.util.List;
 public class EventService {
 
     private final EventRepository eventRepository;
+    private final BookingRepository bookingRepository;
 
-    public EventService(EventRepository eventRepository) {
+    public EventService(
+            EventRepository eventRepository,
+            BookingRepository bookingRepository
+    ) {
         this.eventRepository = eventRepository;
+        this.bookingRepository = bookingRepository;
     }
 
     // Create a new event
@@ -62,12 +69,16 @@ public class EventService {
         return eventRepository.save(event);
     }
 
-    // Retrieve all events
+    // Retrieve only upcoming events
+    @Transactional(readOnly = true)
     public List<Event> getAllEvents() {
-        return eventRepository.findAll();
+
+        return eventRepository.findByEventDateTimeAfter(
+                LocalDateTime.now()
+        );
     }
 
-    // Search and filter events at database level
+    // Search and filter events
     @Transactional(readOnly = true)
     public List<Event> searchEvents(
             String name,
@@ -132,7 +143,7 @@ public class EventService {
                         new EventNotFoundException(id));
     }
 
-    // Update an existing event
+    // Update event details while preserving inventory
     @Transactional
     public Event updateEvent(
             Long id,
@@ -145,7 +156,7 @@ public class EventService {
             Integer seatsAvailable
     ) {
 
-        Event existingEvent = getEventById(id);
+        Event existingEvent = getEventByIdForUpdate(id);
 
         validateEventDetails(
                 eventCode,
@@ -165,6 +176,7 @@ public class EventService {
             );
         }
 
+        // Preserve the latest available seat count
         existingEvent.updateDetails(
                 eventCode,
                 name,
@@ -172,17 +184,21 @@ public class EventService {
                 category,
                 eventDateTime,
                 ticketPrice,
-                seatsAvailable
+                existingEvent.getSeatsAvailable()
         );
 
         return eventRepository.save(existingEvent);
     }
 
-    // Delete an existing event
+    // Delete an event only when no bookings exist
     @Transactional
     public void deleteEvent(Long id) {
 
-        Event existingEvent = getEventById(id);
+        Event existingEvent = getEventByIdForUpdate(id);
+
+        if (bookingRepository.existsByEventId(id)) {
+            throw new EventHasBookingsException();
+        }
 
         eventRepository.delete(existingEvent);
     }
@@ -191,27 +207,20 @@ public class EventService {
     @Transactional
     public Event addSeats(Long id, Integer seats) {
 
-        // Validate event ID
         if (id == null || id <= 0) {
             throw new IllegalArgumentException(
                     "Invalid event ID"
             );
         }
 
-        // Validate additional seat quantity
         if (seats == null || seats <= 0) {
             throw new IllegalArgumentException(
                     "Number of seats must be positive"
             );
         }
 
-        // Lock event to prevent concurrent seat updates
-        Event event = eventRepository
-                .findByIdForUpdate(id)
-                .orElseThrow(() ->
-                        new EventNotFoundException(id));
+        Event event = getEventByIdForUpdate(id);
 
-        // Prevent integer overflow
         if (seats > Integer.MAX_VALUE
                 - event.getSeatsAvailable()) {
 
@@ -220,11 +229,17 @@ public class EventService {
             );
         }
 
-        // Increase available seats
         event.restoreSeats(seats);
 
-        // Save updated event
         return eventRepository.save(event);
+    }
+
+    // Retrieve an event using a pessimistic write lock
+    private Event getEventByIdForUpdate(Long id) {
+
+        return eventRepository.findByIdForUpdate(id)
+                .orElseThrow(() ->
+                        new EventNotFoundException(id));
     }
 
     // Common validation for creation and update

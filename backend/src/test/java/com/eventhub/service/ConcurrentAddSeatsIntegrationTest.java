@@ -300,4 +300,129 @@ class ConcurrentAddSeatsIntegrationTest {
             );
         }
     }
+    @Test
+void shouldPreserveSeatsWhenAdminSubmitsOutdatedSeatCount() {
+
+    // Admin originally sees 100 available seats
+    int outdatedSeatCount = event.getSeatsAvailable();
+
+    // Customer books 20 tickets
+    bookingService.bookTickets(
+            user.getEmail(),
+            event.getId(),
+            20
+    );
+
+    assertAvailableSeats(80);
+
+    // Admin submits event details with outdated seat count
+    eventService.updateEvent(
+            event.getId(),
+            event.getEventCode(),
+            "Updated Music Festival",
+            event.getVenue(),
+            event.getCategory(),
+            event.getEventDateTime(),
+            event.getTicketPrice(),
+            outdatedSeatCount
+    );
+
+    // Booked seats must not be restored
+    assertAvailableSeats(80);
+
+    Event updatedEvent = eventRepository
+            .findById(event.getId())
+            .orElseThrow();
+
+    assertEquals(
+            "Updated Music Festival",
+            updatedEvent.getName()
+    );
+}
+
+@Test
+void shouldHandleConcurrentEventUpdateAndBooking()
+        throws Exception {
+
+    assertAvailableSeats(100);
+
+    runConcurrently(
+            () -> eventService.updateEvent(
+                    event.getId(),
+                    event.getEventCode(),
+                    "Updated Event Name",
+                    event.getVenue(),
+                    event.getCategory(),
+                    event.getEventDateTime(),
+                    event.getTicketPrice(),
+                    100
+            ),
+
+            () -> bookingService.bookTickets(
+                    user.getEmail(),
+                    event.getId(),
+                    20
+            )
+    );
+
+    assertAvailableSeats(80);
+
+    Event updatedEvent = eventRepository
+            .findById(event.getId())
+            .orElseThrow();
+
+    assertEquals(
+            "Updated Event Name",
+            updatedEvent.getName()
+    );
+
+    List<Booking> bookings =
+            bookingRepository.findByEventId(
+                    event.getId()
+            );
+
+    assertEquals(1, bookings.size());
+    assertEquals(20, bookings.get(0).getQuantity());
+
+    assertEquals(
+            BookingStatus.CONFIRMED,
+            bookings.get(0).getStatus()
+    );
+}
+
+@Test
+void shouldHandleConcurrentEventUpdateAndSeatAddition()
+        throws Exception {
+
+    assertAvailableSeats(100);
+
+    runConcurrently(
+            () -> eventService.updateEvent(
+                    event.getId(),
+                    event.getEventCode(),
+                    "Updated Event Name",
+                    event.getVenue(),
+                    event.getCategory(),
+                    event.getEventDateTime(),
+                    event.getTicketPrice(),
+                    100
+            ),
+
+            () -> eventService.addSeats(
+                    event.getId(),
+                    50
+            )
+    );
+
+    assertAvailableSeats(150);
+
+    Event updatedEvent = eventRepository
+            .findById(event.getId())
+            .orElseThrow();
+
+    assertEquals(
+            "Updated Event Name",
+            updatedEvent.getName()
+    );
+}
 }
