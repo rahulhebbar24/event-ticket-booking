@@ -9,6 +9,7 @@ import {
 import AuthPage from './pages/AuthPage'
 import EventsPage from './pages/EventsPage'
 import MyBookingsPage from './pages/MyBookingsPage'
+import AdminDashboard from './pages/AdminDashboard'
 import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar'
 
@@ -17,20 +18,6 @@ import {
   saveSession,
   clearSession,
 } from './context/session'
-
-function Placeholder({ title, description }) {
-  return (
-    <main className="mx-auto max-w-7xl px-5 py-10">
-      <h1 className="text-3xl font-bold text-slate-900">
-        {title}
-      </h1>
-
-      <p className="mt-3 text-slate-500">
-        {description}
-      </p>
-    </main>
-  )
-}
 
 export default function App() {
   const [session, setSession] = useState(getSession)
@@ -121,10 +108,7 @@ export default function App() {
               session={session}
               adminOnly
             >
-              <Placeholder
-                title="Admin Dashboard"
-                description="Manage events and ticket availability."
-              />
+              <AdminDashboard />
             </ProtectedRoute>
           }
         />
